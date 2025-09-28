@@ -1,0 +1,54 @@
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("sellForm");
+  const productList = document.getElementById("productList");
+
+  // Load bikes from backend
+  fetch("http://localhost:8080/api/bikes")
+    .then(res => res.json())
+    .then(data => {
+      productList.innerHTML = data.map(bike => `
+        <div class="product-card">
+          <img src="${bike.photos}" alt="${bike.bikeModel}">
+          <h4>${bike.bikeModel}</h4>
+          <p>₹ ${bike.expectedPrice}</p>
+          <p>${bike.kmDriven} km | ${bike.ownership} Owner | ${bike.city}</p>
+        </div>
+      `).join('');
+    });
+
+  // Form validation & submission
+  form.addEventListener("submit", (e)=>{
+    e.preventDefault();
+    let isValid=true;
+    form.querySelectorAll("input, select").forEach(inp=>{
+      const errorEl = inp.nextElementSibling;
+      errorEl.style.display="none";
+      if(!inp.checkValidity()){
+        isValid=false;
+        errorEl.textContent = inp.validationMessage;
+        errorEl.style.display="block";
+      }
+    });
+    if(isValid){
+      const bikeData={
+        bikeModel: form.bikeModel.value,
+        kmDriven: parseInt(form.kmDriven.value),
+        ownership: form.ownership.value,
+        city: form.city.value,
+        expectedPrice: parseFloat(form.expectedPrice.value),
+        photos: form.photos.value
+      };
+      fetch("http://localhost:8080/api/sell-bike",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(bikeData)
+      })
+      .then(res=>res.json())
+      .then(data=>{
+        if(data.success){alert("✅ Bike submitted!"); form.reset(); location.reload();}
+        else alert("❌ Error submitting bike");
+      })
+      .catch(()=>alert("⚠️ Server error"));
+    }
+  });
+});
